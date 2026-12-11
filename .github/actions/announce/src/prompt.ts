@@ -46,7 +46,21 @@ function formatRule(format: ReleaseContext['format']): string {
 	return 'Choose the format. Use "components" for a launch, a stage change (alpha, beta, stable), or a release with several areas and a call to action. Use "text" for a routine update with a few bullets.';
 }
 
-function pullList(pulls: ReleaseContext['merged'], withBody: boolean): string {
+/**
+ * The agent receives the prompt as one command line argument, and Linux refuses an argument over 128 KiB
+ * (`spawn E2BIG`, with 0 events from the agent). A release with 80 pull requests and 3000-character bodies
+ * is 240 KB, so the bodies are cut until the prompt fits under this many bytes.
+ */
+export const PROMPT_BUDGET_BYTES = 100_000;
+
+/** The lengths bodies are cut to, longest first. The last one keeps the titles and the metadata only. */
+const BODY_LIMITS = [3000, 1500, 800, 400, 200, 0];
+
+function clip(body: string, limit: number): string {
+	return body.length > limit ? `${body.slice(0, limit).trimEnd()}\n[…truncated]` : body;
+}
+
+function pullList(pulls: ReleaseContext['merged'], bodyLimit: number): string {
 	if (pulls.length === 0) return '(none)';
 	return pulls
 		.map((pr) => {
@@ -58,13 +72,23 @@ function pullList(pulls: ReleaseContext['merged'], withBody: boolean): string {
 			]
 				.filter(Boolean)
 				.join(' · ');
-			const body = withBody && pr.body ? `\n\n${pr.body}` : '';
+			const body = bodyLimit > 0 && pr.body ? `\n\n${clip(pr.body, bodyLimit)}` : '';
 			return `<pull_request number="${pr.number}">\n${pr.title}\n${meta}${body}\n</pull_request>`;
 		})
 		.join('\n\n');
 }
 
+/** The prompt with the longest pull request bodies that keep it under {@link PROMPT_BUDGET_BYTES}. */
 export function buildPrompt(context: ReleaseContext, maxScreenshots: number): string {
+	let prompt = '';
+	for (const bodyLimit of BODY_LIMITS) {
+		prompt = renderPrompt(context, maxScreenshots, bodyLimit);
+		if (Buffer.byteLength(prompt) <= PROMPT_BUDGET_BYTES) break;
+	}
+	return prompt;
+}
+
+function renderPrompt(context: ReleaseContext, maxScreenshots: number, bodyLimit: number): string {
 	const product = context.product || context.repository;
 	const evidence =
 		context.kind === 'site' && context.evidence.length > 0
@@ -120,11 +144,11 @@ ${COMPONENTS_EXAMPLE}
 
 # Merged pull requests
 
-${pullList(context.merged, true)}
+${pullList(context.merged, bodyLimit)}
 
 # Open pull requests (candidates for Coming soon)
 
-${pullList(context.open, true)}
+${pullList(context.open, bodyLimit)}
 
 # Available screenshots
 
