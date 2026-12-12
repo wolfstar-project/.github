@@ -20,6 +20,12 @@
 			"matchCurrentVersion": "!/^v?0\\./",
 			"matchUpdateTypes": ["minor", "patch"],
 			"platformAutomerge": false
+		},
+		{
+			"description": "Move the @wolfstar/* stack and @sapphire/pieces together on major updates: pieces keeps its container as a module singleton, so a mix of v4 and v5 leaves two containers and the app loses i18n and logger at runtime",
+			"groupName": "wolfstar stack (major)",
+			"matchPackageNames": ["@wolfstar/**", "@sapphire/pieces"],
+			"matchUpdateTypes": ["major"]
 		}
 	],
 	"npm": {
