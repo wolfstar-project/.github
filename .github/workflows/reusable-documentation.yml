@@ -31,10 +31,18 @@ on:
         required: false
         default: ubuntu-latest
         type: string
+      app-client-id:
+        description: Client ID of the WolfStar Automation GitHub App
+        required: false
+        default: ''
+        type: string
     secrets:
+      APP_PRIVATE_KEY:
+        description: Private key of the WolfStar Automation GitHub App
+        required: false
       WOLFSTAR_TOKEN:
-        description: Token with push access to `docs-repository`'s `docs` branch
-        required: true
+        description: Legacy token with push access to `docs-repository`'s `docs` branch
+        required: false
 
 jobs:
   docgen:
@@ -116,13 +124,62 @@ jobs:
       group: docs-upload-${{ inputs.docs-repository }}
       cancel-in-progress: false
     steps:
+      - name: Require publishing credentials
+        if: inputs.app-client-id == ''
+        env:
+          LEGACY_TOKEN: ${{ secrets.WOLFSTAR_TOKEN }}
+        run: |
+          if [ -z "$LEGACY_TOKEN" ]; then
+            echo "::error::Set APP_CLIENT_ID and APP_PRIVATE_KEY on the caller before switching to App authentication."
+            exit 1
+          fi
+
+      - name: Resolve docs repository scope
+        if: inputs.app-client-id != ''
+        id: docs-scope
+        env:
+          DOCS_REPOSITORY: ${{ inputs.docs-repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$DOCS_REPOSITORY" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error::docs-repository must be owner/name"
+            exit 1
+          fi
+          echo "owner=${DOCS_REPOSITORY%/*}" >> "$GITHUB_OUTPUT"
+          echo "repo=${DOCS_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Create scoped GitHub App token
+        if: inputs.app-client-id != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          owner: ${{ steps.docs-scope.outputs.owner }}
+          repositories: ${{ steps.docs-scope.outputs.repo }}
+
+      - name: Resolve GitHub App commit identity
+        if: inputs.app-client-id != ''
+        id: app-bot
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          bot="$APP_SLUG[bot]"
+          id="$(gh api "/users/$bot" --jq .id)"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "login=$bot" >> "$GITHUB_OUTPUT"
+          echo "email=$id+$bot@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+
       - name: Checkout docs branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ inputs.docs-repository }}
           ref: docs
           path: out
-          token: ${{ secrets.WOLFSTAR_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.WOLFSTAR_TOKEN }}
 
       - name: Download JSON artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -132,6 +189,8 @@ jobs:
 
       - name: Move & commit
         env:
+          BOT: ${{ steps.app-bot.outputs.login || 'github-actions[bot]' }}
+          BOT_EMAIL: ${{ steps.app-bot.outputs.email || '41898282+github-actions[bot]@users.noreply.github.com' }}
           PROJECT_NAME: ${{ inputs.project-name }}
           REF_NAME: ${{ needs.docgen.outputs.ref-name }}
           SOURCE_SHA: ${{ github.sha }}
@@ -148,8 +207,8 @@ jobs:
             exit 1
           fi
           cd out
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git config user.name "$BOT"
+          git config user.email "$BOT_EMAIL"
           # Reset-and-reapply retry loop: on a rejected push, hard-reset to the
           # latest docs branch and re-copy the generated JSON instead of rebasing,
           # so a concurrent write to the same file can never leave a conflict.
