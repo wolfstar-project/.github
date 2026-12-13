@@ -81,13 +81,21 @@ on:
         required: false
         default: 169603024+wolfstarbot@users.noreply.github.com
         type: string
+      app-client-id:
+        description: Client ID of the WolfStar Automation GitHub App
+        required: false
+        default: ''
+        type: string
     secrets:
+      APP_PRIVATE_KEY:
+        description: Private key of the WolfStar Automation GitHub App
+        required: false
       TOLGEE_API_KEY:
         description: Tolgee Project API Key or PAT
         required: true
       WOLFSTAR_TOKEN:
-        description: Token that pushes the sync branch and opens the pull request
-        required: true
+        description: Legacy token that pushes the sync branch and opens the pull request
+        required: false
 
 permissions: {}
 
@@ -170,23 +178,57 @@ jobs:
           VALIDATE_COMMAND: ${{ inputs.validate-command }}
         run: bash -euo pipefail -c "$VALIDATE_COMMAND"
 
+      - name: Require publishing credentials
+        if: inputs.app-client-id == ''
+        env:
+          LEGACY_TOKEN: ${{ secrets.WOLFSTAR_TOKEN }}
+        run: |
+          if [ -z "$LEGACY_TOKEN" ]; then
+            echo "::error::Set APP_CLIENT_ID and APP_PRIVATE_KEY on the caller before switching to App authentication."
+            exit 1
+          fi
+
+      - name: Create scoped GitHub App token
+        if: inputs.app-client-id != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Resolve GitHub App commit identity
+        if: inputs.app-client-id != ''
+        id: app-bot
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          bot="$APP_SLUG[bot]"
+          id="$(gh api "/users/$bot" --jq .id)"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "login=$bot" >> "$GITHUB_OUTPUT"
+          echo "email=$id+$bot@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+
       - name: Commit any changes and create a pull request
         env:
-          GITHUB_TOKEN: ${{ secrets.WOLFSTAR_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.WOLFSTAR_TOKEN }}
           SYNC_PATHS: ${{ inputs.paths }}
           BRANCH: ${{ inputs.branch }}
           BASE_BRANCH: ${{ inputs.base-branch }}
           COMMIT_MESSAGE: ${{ inputs.commit-message }}
           REPORT_FILE: ${{ inputs.report-file }}
-          BOT: ${{ inputs.bot-user }}
-          BOT_EMAIL: ${{ inputs.bot-email }}
+          BOT: ${{ steps.app-bot.outputs.login || inputs.bot-user }}
+          BOT_EMAIL: ${{ steps.app-bot.outputs.email || inputs.bot-email }}
         run: |
           set -euo pipefail
 
           read -ra PATHS <<< "$SYNC_PATHS"
           git add -- "${PATHS[@]}"
 
-          git remote set-url origin "https://${GITHUB_TOKEN}:x-oauth-basic@github.com/${GITHUB_REPOSITORY}.git"
+          gh auth setup-git --hostname github.com
 
           # Whether the tip of origin/$BRANCH provably belongs to the automation. Only
           # server-authenticated signals count (git ancestry against the base branch, closed PR
@@ -232,7 +274,7 @@ jobs:
             # is left alone.
             git fetch origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" 2>/dev/null || true
             STALE_TIP="$(git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH" || true)"
-            STALE_PRS="$(gh pr list --head "$BRANCH" --author "$BOT" --state open --json number --jq '.[].number')"
+            STALE_PRS="$(gh pr list --head "$BRANCH" --state open --json author,number | jq -r --arg bot "$BOT" '.[] | select(.author.login == $bot) | .number')"
             for PR_NUMBER in $STALE_PRS; do
               if [ -n "$STALE_TIP" ] && tip_is_bot_owned "$STALE_TIP" open-pr; then
                 echo "Closing stale sync PR #$PR_NUMBER"
@@ -244,7 +286,7 @@ jobs:
             exit 0
           fi
 
-          # Commit as the account behind WOLFSTAR_TOKEN
+          # Commit as the authenticated automation identity.
           git config --local user.name "$BOT"
           git config --local user.email "$BOT_EMAIL"
 
