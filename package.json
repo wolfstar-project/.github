@@ -5,6 +5,7 @@
 	"author": "@wolfstar",
 	"license": "MIT",
 	"private": true,
+	"type": "module",
 	"scripts": {
 		"format": "oxfmt",
 		"format:check": "oxfmt --check"
