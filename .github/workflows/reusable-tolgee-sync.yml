@@ -42,6 +42,13 @@ on:
         required: false
         default: pnpm tolgee:pull
         type: string
+      format-command:
+        description: >-
+          Optional command run right after the pull, before the change check. Use the repository formatter on the
+          synced paths, so the diff holds real translation changes only and a format-only pull opens no pull request.
+        required: false
+        default: ''
+        type: string
       validate-command:
         description: Optional command run after the pull. A failure stops the job before anything is committed.
         required: false
@@ -60,6 +67,13 @@ on:
         description: Branch the pull request targets (default `main`)
         required: false
         default: main
+        type: string
+      labels:
+        description: >-
+          Comma-separated labels to add to the pull request, created or already open (default none). Each label
+          must already exist in the repository; the workflow never creates labels.
+        required: false
+        default: ''
         type: string
       commit-message:
         description: Commit message and pull request title
@@ -172,6 +186,12 @@ jobs:
           PULL_COMMAND: ${{ inputs.pull-command }}
         run: bash -euo pipefail -c "$PULL_COMMAND"
 
+      - name: Format translations
+        if: ${{ inputs.format-command != '' }}
+        env:
+          FORMAT_COMMAND: ${{ inputs.format-command }}
+        run: bash -euo pipefail -c "$FORMAT_COMMAND"
+
       - name: Validate translations
         if: ${{ inputs.validate-command != '' }}
         env:
@@ -220,6 +240,7 @@ jobs:
           BASE_BRANCH: ${{ inputs.base-branch }}
           COMMIT_MESSAGE: ${{ inputs.commit-message }}
           REPORT_FILE: ${{ inputs.report-file }}
+          PR_LABELS: ${{ inputs.labels }}
           BOT: ${{ steps.app-bot.outputs.login || inputs.bot-user }}
           BOT_EMAIL: ${{ steps.app-bot.outputs.email || inputs.bot-email }}
         run: |
@@ -326,9 +347,16 @@ jobs:
             BODY_FILE="$(mktemp)"
             printf '%s\n' "*bleep bloop* I synced the translations from Tolgee" > "$BODY_FILE"
           fi
+          # Labels must exist already; `gh` fails on an unknown label instead of creating it.
+          LABEL_ARGS=()
+          EDIT_LABEL_ARGS=()
+          if [ -n "$PR_LABELS" ]; then
+            LABEL_ARGS=(--label "$PR_LABELS")
+            EDIT_LABEL_ARGS=(--add-label "$PR_LABELS")
+          fi
           if [ "$OPEN_PR_COUNT" = "0" ]; then
-            gh pr create -t "$COMMIT_MESSAGE" -F "$BODY_FILE" -B "$BASE_BRANCH" -H "$BRANCH"
+            gh pr create -t "$COMMIT_MESSAGE" -F "$BODY_FILE" -B "$BASE_BRANCH" -H "$BRANCH" "${LABEL_ARGS[@]}"
           else
             echo "An open PR for the $BRANCH branch already exists, refreshing its body"
-            gh pr edit "$BRANCH" -F "$BODY_FILE"
+            gh pr edit "$BRANCH" -F "$BODY_FILE" "${EDIT_LABEL_ARGS[@]}"
           fi
