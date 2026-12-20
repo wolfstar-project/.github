@@ -190,7 +190,7 @@ runs:
     - name: Write the announcement with Pullfrog
       id: pullfrog
       if: inputs.mode == 'draft' && steps.collect.outputs.skipped != 'true'
-      uses: pullfrog/pullfrog@b11d5d102880961dfd3efc685383784cf8d14b09 # v0.1.173
+      uses: pullfrog/pullfrog@d4ce1ef1d8aded8c366716559453c0d967e29837 # v0.1.189
       with:
         prompt_file: ${{ steps.collect.outputs.prompt-file }}
         output_schema: ${{ steps.collect.outputs.schema }}
