@@ -251,6 +251,13 @@ jobs:
 
           gh auth setup-git --hostname github.com
 
+          # `gh pr list --json author` names a GitHub App `app/<slug>`, where the REST API (the
+          # activity log) and the commits name it `<slug>[bot]`. No user login has a slash.
+          PR_BOT="$BOT"
+          if [[ "$BOT" == *"[bot]" ]]; then
+            PR_BOT="app/${BOT%"[bot]"}"
+          fi
+
           # Whether the tip of origin/$BRANCH provably belongs to the automation. Only
           # server-authenticated signals count (git ancestry against the base branch, closed PR
           # head SHAs and the pusher in the repository activity log); commit author/committer
@@ -272,7 +279,7 @@ jobs:
             fi
             if [ "$MODE" != "open-pr" ]; then
               local MATCHES
-              MATCHES="$(gh pr list --head "$BRANCH" --state closed --json author,headRefOid | jq -r --arg tip "$TIP" --arg bot "$BOT" '[.[] | select(.headRefOid == $tip and .author.login == $bot)] | length')"
+              MATCHES="$(gh pr list --head "$BRANCH" --state closed --json author,headRefOid | jq -r --arg tip "$TIP" --arg bot "$PR_BOT" '[.[] | select(.headRefOid == $tip and .author.login == $bot)] | length')"
               # Fail closed: an API error leaves MATCHES empty, which must not count as proof.
               if [ "${MATCHES:-0}" -gt 0 ] 2>/dev/null; then
                 return 0
@@ -295,7 +302,7 @@ jobs:
             # is left alone.
             git fetch origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" 2>/dev/null || true
             STALE_TIP="$(git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH" || true)"
-            STALE_PRS="$(gh pr list --head "$BRANCH" --state open --json author,number | jq -r --arg bot "$BOT" '.[] | select(.author.login == $bot) | .number')"
+            STALE_PRS="$(gh pr list --head "$BRANCH" --state open --json author,number | jq -r --arg bot "$PR_BOT" '.[] | select(.author.login == $bot) | .number')"
             for PR_NUMBER in $STALE_PRS; do
               if [ -n "$STALE_TIP" ] && tip_is_bot_owned "$STALE_TIP" open-pr; then
                 echo "Closing stale sync PR #$PR_NUMBER"
@@ -317,7 +324,7 @@ jobs:
           # the GitHub API, and git ancestry against the base branch).
           OPEN_PRS="$(gh pr list --head "$BRANCH" --state open --json author)"
           OPEN_PR_COUNT="$(printf '%s' "$OPEN_PRS" | jq 'length')"
-          NON_BOT_AUTHORS="$(printf '%s' "$OPEN_PRS" | jq -r --arg bot "$BOT" '[.[].author.login | select(. != $bot)] | unique | join(", ")')"
+          NON_BOT_AUTHORS="$(printf '%s' "$OPEN_PRS" | jq -r --arg bot "$PR_BOT" '[.[].author.login | select(. != $bot)] | unique | join(", ")')"
           if [ -n "$NON_BOT_AUTHORS" ]; then
             echo "::error::Refusing to reuse the '$BRANCH' branch: open PR(s) on it are owned by $NON_BOT_AUTHORS, not $BOT"
             exit 1
