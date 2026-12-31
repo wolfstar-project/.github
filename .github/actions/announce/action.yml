@@ -7,7 +7,7 @@ author: wolfstar-project
 
 inputs:
   mode:
-    description: "`packages`, `draft`, or `post`."
+    description: '`packages`, `draft`, or `post`.'
     required: true
   github-token:
     description: Token used to read pull requests, comments, and compare refs.
@@ -20,73 +20,73 @@ inputs:
   dry-run:
     description: Render and write the job summary, but send nothing to Discord.
     required: false
-    default: "false"
+    default: 'false'
 
   # packages
   published-packages:
-    description: "`packages` mode: the `publishedPackages` output of changesets/action (JSON `[{ name, version }]`)."
+    description: '`packages` mode: the `publishedPackages` output of changesets/action (JSON `[{ name, version }]`).'
     required: false
-    default: "[]"
+    default: '[]'
   packages-dir:
-    description: "`packages` mode: the folder that holds the packages, relative to the workspace."
+    description: '`packages` mode: the folder that holds the packages, relative to the workspace.'
     required: false
     default: packages
 
   # draft
   kind:
-    description: "`draft` mode: `bot` or `site`. A site draft can include the After screenshots from PR evidence comments."
+    description: '`draft` mode: `bot` or `site`. A site draft can include the After screenshots from PR evidence comments.'
     required: false
     default: bot
   product:
-    description: "`draft` mode: the name readers know, such as `WolfStar Alpha` or `wolfstar.rocks`."
+    description: '`draft` mode: the name readers know, such as `WolfStar Alpha` or `wolfstar.rocks`.'
     required: false
-    default: ""
+    default: ''
   version:
-    description: "`draft` mode: the version or tag being announced."
+    description: '`draft` mode: the version or tag being announced.'
     required: false
-    default: ""
+    default: ''
   from-ref:
-    description: "`draft` mode: the previous release tag or commit. Pull requests merged after it are read."
+    description: '`draft` mode: the previous release tag or commit. Pull requests merged after it are read.'
     required: false
-    default: ""
+    default: ''
   to-ref:
-    description: "`draft` mode: the tag or commit being released."
+    description: '`draft` mode: the tag or commit being released.'
     required: false
     default: ${{ github.sha }}
   stage:
-    description: "`draft` mode: `alpha`, `beta`, `preview`, `stable`, or `hotfix`. It decides the warning."
+    description: '`draft` mode: `alpha`, `beta`, `preview`, `stable`, or `hotfix`. It decides the warning.'
     required: false
     default: stable
   format:
-    description: "`draft` mode: `auto`, `text` (Skyra-style plain message), or `components` (Components V2 container)."
+    description: '`draft` mode: `auto`, `text` (Skyra-style plain message), or `components` (Components V2 container).'
     required: false
     default: auto
   notes:
-    description: "`draft` mode: facts from the maintainer the repository cannot tell, such as a deadline or a data reset."
+    description: '`draft` mode: facts from the maintainer the repository cannot tell, such as a deadline or a data reset.'
     required: false
-    default: ""
+    default: ''
   language:
-    description: "`draft` mode: the language the announcement is written in."
+    description: '`draft` mode: the language the announcement is written in.'
     required: false
     default: English
   include-open-pulls:
-    description: "`draft` mode: read open pull requests for the Coming soon section."
+    description: '`draft` mode: read open pull requests for the Coming soon section.'
     required: false
-    default: "true"
+    default: 'true'
   max-screenshots:
-    description: "`draft` mode: the most After screenshots a site announcement carries."
+    description: '`draft` mode: the most After screenshots a site announcement carries.'
     required: false
-    default: "3"
+    default: '3'
   ai-model:
-    description: "`draft` mode: Pullfrog model override (a curated slug or a models.dev specifier). Empty uses the repository setting in the Pullfrog console."
+    description: '`draft` mode: Pullfrog model override (a curated slug or a models.dev specifier). Empty uses the repository setting in the Pullfrog console.'
     required: false
-    default: ""
+    default: ''
   ai-effort:
-    description: "`draft` mode: Pullfrog reasoning effort."
+    description: '`draft` mode: Pullfrog reasoning effort.'
     required: false
     default: medium
   ai-timeout:
-    description: "`draft` mode: how long the Pullfrog agent may take."
+    description: '`draft` mode: how long the Pullfrog agent may take.'
     required: false
     default: 15m
 
@@ -94,51 +94,51 @@ inputs:
   output-dir:
     description: Where `draft` writes the reviewed message and `post` reads it. Defaults to `$RUNNER_TEMP/announcement`.
     required: false
-    default: ""
+    default: ''
 
   # Discord
   webhook-url:
     description: The Discord webhook URL. Without it nothing is sent and the job summary keeps the preview.
     required: false
-    default: ""
+    default: ''
   thread-id:
     description: Post into this thread of a forum or media channel.
     required: false
-    default: ""
+    default: ''
   role-id:
     description: The role pinged by the first message, as in `New announcement for @Subscribers:`.
     required: false
-    default: ""
+    default: ''
   username:
     description: Override the webhook's display name.
     required: false
-    default: ""
+    default: ''
   avatar-url:
     description: Override the webhook's avatar.
     required: false
-    default: ""
+    default: ''
   button-label:
-    description: "`draft` mode: label of the link button, such as `Invite WolfStar Alpha`."
+    description: '`draft` mode: label of the link button, such as `Invite WolfStar Alpha`.'
     required: false
-    default: ""
+    default: ''
   button-url:
-    description: "`draft` mode: target of the link button, such as the invite URL."
+    description: '`draft` mode: target of the link button, such as the invite URL.'
     required: false
-    default: ""
+    default: ''
   release-url:
-    description: "`draft` mode: GitHub release page, linked from a second button."
+    description: '`draft` mode: GitHub release page, linked from a second button.'
     required: false
-    default: ""
+    default: ''
 
   # Signed lifecycle callbacks (discord.js release workflow style)
   callback-url:
     description: Optional HTTPS endpoint that receives signed `started`, `drafted`, `completed`, and `failed` events.
     required: false
-    default: ""
+    default: ''
   callback-secret:
     description: HMAC-SHA256 key for `callback-url`. Both are needed, or neither.
     required: false
-    default: ""
+    default: ''
 
 outputs:
   message-count:
@@ -148,7 +148,7 @@ outputs:
     description: The folder holding `message.json` and its attachments.
     value: ${{ steps.run.outputs.output-dir }}
   skipped:
-    description: "`true` when there was nothing user-visible to announce."
+    description: '`true` when there was nothing user-visible to announce.'
     value: ${{ steps.run.outputs.skipped || steps.collect.outputs.skipped }}
 
 runs:

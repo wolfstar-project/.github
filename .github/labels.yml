@@ -52,3 +52,6 @@
   color: 'ffffff'
 - name: release
   color: '68D7F0'
+- name: automerge
+  color: '0e8a16'
+  description: Kodiak merges this pull request once its checks pass

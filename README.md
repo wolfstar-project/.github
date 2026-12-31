@@ -115,8 +115,9 @@ jobs:
 
 ### Label Sync
 
-The `reusable-labelsync.yml` workflow synchronizes GitHub labels from `.github/labels.yml` to a target repository. It
-supports merging with repository-specific label overrides.
+The `reusable-labelsync.yml` workflow synchronizes the shared labels in `.github/labels.yml` to the calling repository.
+Set `merge-labels` to `true` to add the `.github/labels.yml` of the calling repository. A local entry overrides the
+shared entry with the same name. The sync never deletes `pulld:*` or `wolfstar-agent-*` labels.
 
 ```yaml
 jobs:
