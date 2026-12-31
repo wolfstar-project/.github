@@ -9,17 +9,17 @@ on:
         default: ubuntu-latest
         type: string
       with-submodules:
-        description: Whether to include submodules when checking out the repository (default `false`)
+        description: Deprecated and ignored. Kept so that existing callers do not fail.
         required: false
         default: 'false'
         type: string
       merge-labels:
-        description: Whether to merge labels or not
+        description: Whether to merge the `.github/labels.yml` of the calling repository into the shared labels
         required: false
         default: false
         type: boolean
       repository-overwrite-labels:
-        description: The repository to get overwrite labels from. Only used if merge-labels is true!
+        description: Deprecated and ignored. Overwrite labels always come from the calling repository.
         required: false
         type: string
 
@@ -28,32 +28,14 @@ jobs:
     name: Label sync
     runs-on: ${{ inputs.operating-system }}
     steps:
-      - name: Checkout Core labels
-        uses: actions/checkout@v7
-        with:
-          path: core-labels
-          sparse-checkout: .github/labels.yml
-          sparse-checkout-cone-mode: false
-          repository: sapphiredev/.github
-          submodules: ${{ inputs.with-submodules }}
-      - name: Checkout Overwrite Labels
-        if: inputs.merge-labels == true
-        uses: actions/checkout@v7
-        with:
-          path: overwrite-labels
-          sparse-checkout: .github/labels.yml
-          sparse-checkout-cone-mode: false
-          repository: ${{ inputs.repository-overwrite-labels }}
-          submodules: ${{ inputs.with-submodules }}
-      - name: Merge labels
-        if: inputs.merge-labels == true
-        run: |
-          yq '. *+ load("core-labels/.github/labels.yml")' overwrite-labels/.github/labels.yml > labels.yml
-      - name: Move core labels
-        if: inputs.merge-labels == false
-        run: mv core-labels/.github/labels.yml labels.yml
       - name: Run Label Sync
         uses: crazy-max/ghaction-github-labeler@v7
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          files: labels.yml
+          # The labeler reads label files through the API, not from the runner workspace.
+          defaults: wolfstar-project/.github:.github/labels.yml
+          files: ${{ inputs.merge-labels && '.github/labels.yml' || '' }}
+          # Bots create these labels. The sync must not delete them.
+          exclude: |
+            pulld:*
+            wolfstar-agent-*
