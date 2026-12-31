@@ -3,14 +3,14 @@ name: Announce action tests
 on:
   pull_request:
     paths:
-      - ".github/actions/announce/**"
-      - ".github/workflows/reusable-announce-*.yml"
+      - '.github/actions/announce/**'
+      - '.github/workflows/reusable-announce-*.yml'
   push:
     branches:
       - main
     paths:
-      - ".github/actions/announce/**"
-      - ".github/workflows/reusable-announce-*.yml"
+      - '.github/actions/announce/**'
+      - '.github/workflows/reusable-announce-*.yml'
 
 permissions: {}
 

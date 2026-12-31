@@ -27,9 +27,9 @@ on:
         type: boolean
         default: false
       published-packages:
-        description: "The changesets/action `publishedPackages` output, or `name@version` entries separated by commas."
+        description: 'The changesets/action `publishedPackages` output, or `name@version` entries separated by commas.'
         type: string
-        default: "[]"
+        default: '[]'
       packages-dir:
         description: The folder that holds the packages.
         type: string
@@ -37,19 +37,19 @@ on:
       role-id:
         description: The role pinged by the first message.
         type: string
-        default: ""
+        default: ''
       thread-id:
         description: Post into this thread of a forum or media channel.
         type: string
-        default: ""
+        default: ''
       username:
         description: Override the webhook's display name.
         type: string
-        default: ""
+        default: ''
       avatar-url:
         description: Override the webhook's avatar.
         type: string
-        default: ""
+        default: ''
     secrets:
       DISCORD_WEBHOOK_URL:
         description: The Discord webhook of the announcement channel. Without it nothing is sent.

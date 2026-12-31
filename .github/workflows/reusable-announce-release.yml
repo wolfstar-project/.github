@@ -34,37 +34,37 @@ on:
         type: string
         default: discord-announcements
       kind:
-        description: "`bot` or `site`."
+        description: '`bot` or `site`.'
         type: string
         default: bot
       product:
-        description: "The name readers know, such as `WolfStar Alpha`."
+        description: 'The name readers know, such as `WolfStar Alpha`.'
         type: string
-        default: ""
+        default: ''
       version:
         description: The version or tag being announced.
         type: string
-        default: ""
+        default: ''
       from-ref:
         description: The previous release tag or commit.
         type: string
-        default: ""
+        default: ''
       to-ref:
         description: The tag or commit being released.
         type: string
-        default: ""
+        default: ''
       stage:
-        description: "`alpha`, `beta`, `preview`, `stable`, or `hotfix`."
+        description: '`alpha`, `beta`, `preview`, `stable`, or `hotfix`.'
         type: string
         default: stable
       format:
-        description: "`auto`, `text`, or `components`."
+        description: '`auto`, `text`, or `components`.'
         type: string
         default: auto
       notes:
         description: Facts the pull requests do not say.
         type: string
-        default: ""
+        default: ''
       language:
         description: The language of the announcement.
         type: string
@@ -76,11 +76,11 @@ on:
       max-screenshots:
         description: The most After screenshots of a site announcement.
         type: string
-        default: "3"
+        default: '3'
       ai-model:
         description: Pullfrog model override. Empty uses the repository setting.
         type: string
-        default: ""
+        default: ''
       ai-effort:
         description: Pullfrog reasoning effort.
         type: string
@@ -92,31 +92,31 @@ on:
       role-id:
         description: The role pinged by the first message.
         type: string
-        default: ""
+        default: ''
       thread-id:
         description: Post into this thread of a forum or media channel.
         type: string
-        default: ""
+        default: ''
       username:
         description: Override the webhook's display name.
         type: string
-        default: ""
+        default: ''
       avatar-url:
         description: Override the webhook's avatar.
         type: string
-        default: ""
+        default: ''
       button-label:
         description: Label of the link button.
         type: string
-        default: ""
+        default: ''
       button-url:
         description: Target of the link button.
         type: string
-        default: ""
+        default: ''
       release-url:
         description: GitHub release page, linked from a second button.
         type: string
-        default: ""
+        default: ''
     secrets:
       DISCORD_WEBHOOK_URL:
         description: The Discord webhook of the announcement channel. Without it nothing is sent.
