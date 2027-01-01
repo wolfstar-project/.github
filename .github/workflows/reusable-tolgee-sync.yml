@@ -271,7 +271,10 @@ jobs:
           #      branch, unlike open ones). Skipped with "open-pr", because a PR the bot is
           #      about to close would then vouch for whatever is on the branch;
           #   3. the tip was pushed by the bot itself, per the pusher recorded server-side in
-          #      the repository activity log.
+          #      the repository activity log. Kodiak merges the base branch into an open PR that
+          #      fell behind, so its plain pushes on top of the bot's push count too: they add
+          #      nothing that the base branch does not hold. A push by anyone else in between
+          #      breaks the chain.
           tip_is_bot_owned() {
             local TIP="$1" MODE="${2:-}"
             if git merge-base --is-ancestor "$TIP" "origin/$BASE_BRANCH"; then
@@ -285,12 +288,21 @@ jobs:
                 return 0
               fi
             fi
-            # Most recent activity on the ref (desc order); it must be the push that produced
-            # the tip, performed by the bot.
-            local PUSHED
-            PUSHED="$(gh api "repos/$GITHUB_REPOSITORY/activity?ref=refs/heads/$BRANCH&per_page=1" | jq -r --arg tip "$TIP" --arg bot "$BOT" '[.[] | select(.after == $tip and .actor.login == $bot)] | length')"
-            # Same here: only a positive count proves ownership, never an empty answer.
-            [ "${PUSHED:-0}" -gt 0 ] 2>/dev/null
+            # Walk the activity on the ref from the newest entry (desc order), which must have
+            # produced the tip, through Kodiak's pushes down to a push performed by the bot.
+            local OWNED
+            OWNED="$(gh api "repos/$GITHUB_REPOSITORY/activity?ref=refs/heads/$BRANCH&per_page=100" | jq -r --arg tip "$TIP" --arg bot "$BOT" --arg updater 'kodiakhq[bot]' '
+              reduce .[] as $entry ({ want: $tip, owned: null };
+                if .owned != null then .
+                elif $entry.after != .want then .owned = false
+                elif $entry.actor.login == $bot then .owned = true
+                elif $entry.activity_type == "push" and $entry.actor.login == $updater then .want = $entry.before
+                else .owned = false
+                end
+              ) | .owned == true
+            ')"
+            # Same here: only an explicit "true" proves ownership, never an empty answer.
+            [ "$OWNED" = "true" ]
           }
 
           if git diff-index --quiet HEAD --; then
