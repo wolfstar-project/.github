@@ -8,18 +8,9 @@
 	"cloneSubmodules": true,
 	"packageRules": [
 		{
-			"description": "Automerge patch updates of 0.x dependencies for every manager",
-			"automerge": true,
-			"matchCurrentVersion": "/^v?0\\./",
-			"matchUpdateTypes": ["patch"],
-			"platformAutomerge": false
-		},
-		{
-			"description": "Automerge minor and patch updates of stable dependencies for every manager",
-			"automerge": true,
-			"matchCurrentVersion": "!/^v?0\\./",
-			"matchUpdateTypes": ["minor", "patch"],
-			"platformAutomerge": false
+			"description": "Label major updates so that Kodiak does not merge them",
+			"matchUpdateTypes": ["major"],
+			"addLabels": ["semver:major"]
 		},
 		{
 			"description": "Move the @wolfstar/* stack and @sapphire/pieces together on major updates: pieces keeps its container as a module singleton, so a mix of v4 and v5 leaves two containers and the app loses i18n and logger at runtime",
